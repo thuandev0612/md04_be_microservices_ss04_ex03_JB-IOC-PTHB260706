@@ -1,0 +1,150 @@
+{
+  "info": {
+    "name": "DiscoveryClient — Bài 3 Session 04",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "orderUrl",
+      "value": "http://localhost:8083"
+    },
+    {
+      "key": "productId",
+      "value": "1"
+    }
+  ],
+  "item": [
+    {
+      "name": "Product Service đang chạy (8082 hoặc 9090)",
+      "item": [
+        {
+          "name": "Tra sản phẩm qua Order Service",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{orderUrl}}/api/v1/orders/getProduct/{{productId}}",
+              "host": [
+                "{{orderUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders",
+                "getProduct",
+                "{{productId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Đúng sản phẩm\", function () { const p = pm.response.json(); pm.expect(p).to.have.all.keys(\"id\", \"name\", \"price\", \"stockQuantity\"); pm.expect(String(p.id)).to.equal(pm.variables.get(\"productId\")); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tạo đơn với giá được tra từ Product Service",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{orderUrl}}/api/v1/orders",
+              "host": [
+                "{{orderUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerId\": 1001,\n  \"productId\": {{productId}},\n  \"quantity\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
+                  "pm.test(\"Tổng tiền bằng đơn giá nhân số lượng\", function () { const o = pm.response.json(); pm.expect(o.productId).to.equal(Number(pm.variables.get(\"productId\"))); pm.expect(o.pricing.quantity).to.equal(3); pm.expect(o.totalAmount).to.be.closeTo(o.pricing.unitPrice * 3, 0.00001); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Product Service đã dừng",
+      "item": [
+        {
+          "name": "Cùng URL trên Order Service trả 503",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{orderUrl}}/api/v1/orders/getProduct/{{productId}}",
+              "host": [
+                "{{orderUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders",
+                "getProduct",
+                "{{productId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 503\", function () { pm.response.to.have.status(503); });",
+                  "pm.test(\"Lỗi chuẩn, đúng đường dẫn\", function () { const e = pm.response.json(); pm.expect(e.status).to.equal(503); pm.expect(e.error).to.equal(\"Service Unavailable\"); pm.expect(e.message).to.be.a(\"string\").and.not.be.empty; pm.expect(e.path).to.equal(\"/api/v1/orders/getProduct/\" + pm.variables.get(\"productId\")); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
